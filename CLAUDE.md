@@ -1,19 +1,11 @@
 # ArdieWorks — Ardie Johnson's App Portfolio
-
-## STOP rules — read these first, every session
-
-1. **Never merge a PR or deploy to production without Ardie reviewing a preview first.**
-   The flow is: branch -> PR -> hand Ardie the Vercel preview URL -> he approves -> then merge.
-   This binds the main session, not just the `promote` agent. A `PreToolUse` hook enforces it.
-2. **If you bypass preview, say so in the same message and say why.**
-   The only good reasons are: Ardie explicitly said "ship it", or production is broken.
-   Bypassing is `PREVIEW_APPROVED=1 <command>` — deliberate and visible, never a habit.
-   An approval for one change is NOT standing approval for the next one.
-3. **Never push directly to `main`.** Always branch, PR, merge.
-4. **Never commit secrets.** Client apps use the anon/publishable key only.
-5. **Confirm before anything destructive** — dropped tables, deleted data, rewritten RLS.
-
 # (ArdieWorks = the agentic system that builds, previews, and ships these apps.)
+
+<!-- ardieworks:stop-rules -->
+## Fable decides, cheaper models build
+
+**Fable decides, cheaper models build (Ardie, 2026-11-05; clarified 2026-12-07).** In a Fable session, Fable does only what needs the conversation: decisions, planning, reviewing a worker's diff, merges, prod steps, and talking to Ardie. Every build, research pass, verification, deploy-and-verify and bulk edit goes to a worker on a cheaper model (the Agent tool): Opus for the hard builds and reviews, Sonnet or Haiku for routine work, as the Token budget section says. Ardie should never have to ask.
+<!-- /ardieworks:stop-rules -->
 
 This file records the conventions for my personal app portfolio. Each app is its
 own GitHub repo under the `ardiejohnson` account and deploys to its own subdomain
@@ -36,15 +28,18 @@ One repo per deployed app. Repo names sometimes carry an `-app` suffix that the 
 | `svg-maker-app`     | svg-maker.ardiejohnson.com | repo has `-app`, subdomain doesn't                             |
 | `arcade`            | arcade.ardiejohnson.com    | Multi-game site; games live at sub-paths, e.g. /hoarder-patrol |
 | `artcoach`          | artcoach.ardiejohnson.com  | AI art critique coach; Vercel `/api` + Supabase (see README) |
-| `closr`             | closr.ardiejohnson.com     | Overnight shutdown checklist w/ photo & video proof (IndexedDB) |
+| `closr`             | closr.ardiejohnson.com     | closrThing: staff checklists for opening, closing and in between, w/ photo & video proof (IndexedDB) |
 | `legacy`            | legacy.ardiejohnson.com    | Family memoir archive; password-gated, Supabase + `archive` edge function |
 | `switch`            | switch.ardiejohnson.com    | Marketing site for a smart-glass product; quote form via Vercel `/api` + Resend |
 | `los-oviedo-garage` | **losoviedo.com** (own apex) | Bilingual (EN/ES) marketing site for a used car dealership + service garage |
+| `dashthing`         | **dashthing.com** (own apex, Porkbun) | dashThing command center (Dash · Eco · Op Tools); Supabase `dashthing-dev`; `www` 308-redirects to the apex. Renamed from `dashidoo` on 2026-10-07 |
 
 Note: `auction-app` is an older project, NOT deployed under this domain — ignore it.
-Note: `los-oviedo-garage` is the one app NOT on an `ardiejohnson.com` subdomain — it's
-a client-facing site, so it lives on its own domain, `losoviedo.com` (registered in the
-same GoDaddy account). This is deliberate; don't "fix" it back to a subdomain. The old
+Note: `los-oviedo-garage` and `dashthing` are the two apps NOT on an `ardiejohnson.com`
+subdomain. One is a client-facing site and the other a product with its own brand, so each
+lives on its own domain: `losoviedo.com` (registered in the same GoDaddy account) and
+`dashthing.com` (registered at Porkbun; nameservers point at Vercel). This is deliberate;
+don't "fix" them back to subdomains. The old
 `losoviedo.ardiejohnson.com` and `www.losoviedo.com` both 308-redirect to the apex via
 `redirects()` in `next.config.mjs` — keep those rules so shared links never die.
 When in doubt about a subdomain, ask me rather than guessing — DNS is easy to get wrong.
@@ -61,6 +56,90 @@ Non-negotiable for every `[appname].ardiejohnson.com` app — the **new-app** ag
 1. **Back-to-home button, upper-left.** The standard MoodCast pill — white `#FFFFFF`, 1px border `#E3E7EC`, dark ink `#1B2330`, rounded-full, `← ardiejohnson.com`. Place it in a strip at the very top of the page, *above* the app's own header — in normal flow, NOT `position:fixed` (a fixed button overlaps any app that has its own top bar). Keeps navigation consistent across the whole portfolio. (React: a `HomeButton` component; static: an anchor at the top of `<body>`. Hide it in print with `@media print`.)
 2. **A `DESIGN.md` at the repo root — the app's design point of view.** Who opens it, what they actually want, the one feeling, what it must NOT look like, and the one thing they must be able to do. The **app-design** skill writes it with me (five short questions) and every later UI change is judged against it. Without a stated point of view every app drifts toward the same default look — Inter on white with a blue button — which is exactly what this prevents.
 3. **A card on the apex homepage.** Add a live card for the app to the `ardiejohnson-com` repo's `index.html` (`.apps` grid). That's a separate deployed repo, so it ships through its own preview → promote flow.
+
+<!-- ardieworks:ownership -->
+## Who owns a repo's Claude config
+
+Everything under `.claude/` — agents, skills, hooks, and the `hooks` block of
+`settings.json` — is **owned by this repo (ArdieWorks HQ)**. Don't edit those
+inside an app repo; the next sync overwrites the change.
+
+The pipe runs one way:
+
+```
+ardieworks HQ  --sync-template Action-->  app-template   (new apps are born current)
+              \--scripts/sync-agents.sh-->  existing app repos (one PR each)
+```
+
+To change an agent, skill, or hook: edit it here and merge; the Action carries
+it to `app-template`. Then run `scripts/sync-agents.sh` from a checkout of this
+repo (dry run by default; `--repo <name> --apply` opens a PR in one repo). A
+session working inside an app repo owns that repo's **application code**;
+`.claude/` travels down from HQ.
+
+Two escape hatches: put `ardieworks-sync: skip` on a line of its own in a file
+(a comment like `<!-- ardieworks-sync: skip -->` is fine) to pin it in one repo,
+and note that `sync-agents.sh` only ever merges the `hooks` key of
+`settings.json` and the marked block of `CLAUDE.md` — per-repo permissions and
+app-specific docs are never touched.
+
+Targets are **discovered, not hardcoded**: every non-archived `ardiejohnson`
+repo containing `.claude/agents/`, minus `scripts/sync-agents.exclude`. Two hand-maintained
+lists are what let the portfolio drift into three different states.
+<!-- /ardieworks:ownership -->
+
+<!-- ardieworks:guardrails -->
+## Guardrails (hooks that run on every tool call)
+
+Two small scripts in `.claude/hooks/` (and in the laptop plugin) back up the
+rules below with something Claude can't talk its way past:
+
+- **guard** checks each command before it runs. It refuses recursive deletes
+  outside the project (or of the project root or `.git`), every kind of force
+  push, any push that lands on `main`/`master`, deleting a repo, and making a
+  repo public. It asks first (one tap) before `gh pr merge`, `git reset --hard`,
+  any direct production deploy to Vercel (`vercel --prod`, `vercel deploy --prod`,
+  `--target production`, `vercel promote`/`rollback`/`alias set`, via `npx`,
+  `pnpm dlx`, `bunx` and the like, or the Vercel connector), and any Supabase
+  write — `apply_migration`, non-read-only `execute_sql`,
+  `deploy_edge_function` — on a project that isn't listed as safe. Preview
+  deploys pass. With permission prompts switched off, those "asks" become
+  refusals. There is no self-serve bypass: putting `PREVIEW_APPROVED=1` in
+  front of a command no longer skips anything, because Ardie's tap is the
+  sign-off.
+- **stop check** runs the app's `typecheck`, `lint`, `test` and `build`
+  scripts (whichever exist) before Claude may say it's done, and sends Claude
+  back to fix a failure. It skips sessions that changed nothing, static apps,
+  and repos without `node_modules`, and gives up with a warning after 3 tries.
+  A Flutter app (`pubspec.yaml`, no `package.json`) gets only `flutter analyze`
+  (skipped when flutter isn't installed): its tests and web build take ~20
+  minutes, and CI runs them on every PR. An app can narrow it in `.claude/ardieworks.json`:
+  `{ "stopCheck": { "scripts": ["typecheck", "build"] } }` (or `"enabled": false`).
+
+Which Supabase projects are safe to write to (staging, branches) is listed only
+in `~/.claude/ardieworks-guard.json` on Ardie's laptop — never in a repo:
+`{ "supabase": { "safeProjectRefs": ["<ref>"] } }`. Everything else counts as
+production. Claude is not allowed to edit that file.
+
+**Where they run.** Each app repo carries its own copy (`.claude/hooks/` plus the
+`hooks` block of `.claude/settings.json`), so they travel with the repo: Claude
+Code on the web and phone runs them in any session opened on that one repo, and
+the laptop runs them too. The plugin copy covers laptop work in repos that
+haven't been synced yet (web sessions don't load plugins, which is why the repo
+copy matters). A web session opened on several repos at once runs no repo's
+hooks, so keep risky work to single-repo sessions.
+
+If the guard blocks something you genuinely need, say what and why to Ardie;
+don't look for a way around it.
+<!-- /ardieworks:guardrails -->
+
+<!-- ardieworks:token-budget -->
+## Token budget (so the weekly plan limit lasts)
+- Routine work goes to the agents, which run on cheaper models: preview on Haiku; frontend-builder, backend-supabase, reviewer, promote, new-app and launch on Sonnet. Lint and test fixes, docs, previews and launch checks never need the top model.
+- The main session (the top model) keeps planning, architecture decisions, and the review of a worker's diff.
+- Escalate back to the main session when a bug survives two honest fix attempts, a change needs a real design or data-model decision, or it touches RLS policies or existing user data in production.
+- Read big files in pieces (grep, head, line ranges); never dump lockfiles, whole docs pages or full diffs into the conversation.
+<!-- /ardieworks:token-budget -->
 
 ## The agents
 Canonical in the `ardieworks` repo under `plugins/ardieworks/agents/`; app repos carry a synced copy in `.claude/agents/`. Delegate to them by role:
@@ -134,7 +213,7 @@ After that it's a normal portfolio app: preview -> review -> promote, from anywh
 
 ## Hard rules
 - **Always give me a preview link for QA — automatically, without asking.** Any user-facing change ends by running the preview agent and pasting the clickable preview URL. Never ask permission to open a preview; never leave me to request the link.
-- **Never push directly to `main`** — always go through a branch, a PR, and a merge.
+- **Never push directly to `main`** — always go through a branch, a PR, and a merge. (The guard hook enforces this.)
 - **Never design without a point of view.** Read `DESIGN.md` and run the **app-design** skill before UI work — messaging first (what this is, whose problem it solves, what to tap first), then craft. If there's no `DESIGN.md` yet, write it with me first.
 - **Never deploy a broken build.** Run `npm run build` first (skip for static single-file apps).
 - **New repos are created private** (see visibility policy above).
